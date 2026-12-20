@@ -1,17 +1,16 @@
 (() => {
   "use strict";
 
-  /* ================================================================
-   * STEP 1: PASTE YOUR firebaseConfig VALUES BELOW
-   * (From Firebase Console -> Project Settings -> Your apps -> Web app)
-   * ================================================================ */
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
   const FIREBASE_CONFIG = {
-    apiKey: "PASTE_YOUR_API_KEY_HERE",
-    authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "PASTE_YOUR_PROJECT_ID",
-    storageBucket: "PASTE_YOUR_PROJECT_ID.firebasestorage.app",
-    messagingSenderId: "PASTE_YOUR_SENDER_ID",
-    appId: "PASTE_YOUR_APP_ID",
+    apiKey: "AIzaSyDpDbITYocBy12nyNgNpIVbgyqmvh_0k8M",
+    authDomain: "himachal-trip.firebaseapp.com",
+    projectId: "himachal-trip",
+    storageBucket: "himachal-trip.firebasestorage.app",
+    messagingSenderId: "898938155447",
+    appId: "1:898938155447:web:28d97699301b2300d97832",
   };
 
   const urlTrip = new URLSearchParams(location.search).get("trip");
@@ -658,10 +657,10 @@
   document.getElementById("checklist-container").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del-item]");
     if (!btn) return;
-    const item = state.checklist.find((it) => it.id === btn.dataset.delItem);
+    const item = state.checklist.find((it) => String(it.id) === btn.dataset.delItem);
     if (!item) return;
     if (!confirm(`Remove "${item.name}"?`)) return;
-    state.checklist = state.checklist.filter((it) => it.id !== item.id);
+    state.checklist = state.checklist.filter((it) => String(it.id) !== String(item.id));
     saveState();
     sync.deleteChecklistItem(item.id);
     renderChecklist();
@@ -939,6 +938,7 @@
   }
 
   /* ---------------- Init ---------------- */
+  switchView("itinerary");
   renderAll();
   renderItinerary();
   initCloudSync();
