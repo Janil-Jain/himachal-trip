@@ -1,0 +1,18 @@
+{
+  "name": "Tally — Trip Bills, Packing & Itinerary",
+  "short_name": "Tally",
+  "description": "Offline-first trip bill splitter, shared packing checklist, and Himachal New Year itinerary.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F1F3EC",
+  "theme_color": "#11201B",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2311201B'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='56'>🧾</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
