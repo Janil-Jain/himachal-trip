@@ -1,17 +1,19 @@
 /* ---------- Tokens ---------- */
 :root{
-  --paper: #F1F3EC;
+  --paper: #EEF2F9;
   --surface: #FFFFFF;
-  --ink: #16231F;
-  --ink-soft: #566059;
-  --line: #DCE2D4;
-  --credit: #1F6F58;
-  --credit-soft: #E4F0EA;
-  --debit: #A84B2E;
-  --debit-soft: #F6E8E2;
-  --accent: #C99A3C;
-  --accent-ink: #3A2E10;
-  --danger: #A84B2E;
+  --glass: rgba(238, 242, 249, 0.82);
+  --glass-bar: rgba(255, 255, 255, 0.88);
+  --ink: #131B2E;
+  --ink-soft: #54607A;
+  --line: #D7E0EE;
+  --credit: #0D9488;
+  --credit-soft: #DFF6F2;
+  --debit: #D95D39;
+  --debit-soft: #FDEAE4;
+  --accent: #E09F3E;
+  --accent-ink: #291B04;
+  --danger: #D95D39;
 
   --font-display: "Fraunces", Georgia, serif;
   --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -28,18 +30,20 @@
 
 @media (prefers-color-scheme: dark){
   :root{
-    --paper: #112019;
-    --surface: #17261F;
-    --ink: #E9EFE6;
-    --ink-soft: #9DB0A3;
-    --line: #294238;
-    --credit: #5FBE9D;
-    --credit-soft: #1B342B;
-    --debit: #E08A68;
-    --debit-soft: #3A2419;
-    --accent: #D9AE54;
-    --accent-ink: #231B09;
-    --danger: #E08A68;
+    --paper: #0B1120;
+    --surface: #131C31;
+    --glass: rgba(11, 17, 32, 0.82);
+    --glass-bar: rgba(19, 28, 49, 0.88);
+    --ink: #F1F5F9;
+    --ink-soft: #94A3B8;
+    --line: #23304C;
+    --credit: #2DD4BF;
+    --credit-soft: #113537;
+    --debit: #FB7185;
+    --debit-soft: #3B1B27;
+    --accent: #F59E0B;
+    --accent-ink: #1E1302;
+    --danger: #FB7185;
     color-scheme: dark;
   }
 }
@@ -49,12 +53,25 @@
 html,body{ height:100%; }
 body{
   margin:0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(99, 102, 241, 0.14), transparent 44%),
+    radial-gradient(circle at 90% 12%, rgba(14, 165, 233, 0.13), transparent 42%),
+    radial-gradient(circle at 50% 100%, rgba(224, 159, 62, 0.08), transparent 48%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark){
+  body{
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+      radial-gradient(circle at 88% 14%, rgba(168, 85, 247, 0.15), transparent 42%),
+      radial-gradient(circle at 50% 100%, rgba(45, 212, 191, 0.09), transparent 50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -78,7 +95,9 @@ button{ font-family: inherit; }
   display:flex; align-items:center; justify-content:space-between;
   padding: calc(16px + var(--safe-top)) 20px 12px;
   position: sticky; top:0; z-index: 5;
-  background: var(--paper);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .brand{ display:flex; align-items:center; gap:8px; }
 .brand-mark{ font-size: 1.3rem; }
@@ -270,7 +289,9 @@ select{ appearance: none; -webkit-appearance:none;
 .tabbar{
   position: fixed; left:0; right:0; bottom:0; z-index: 5;
   max-width: 560px; margin: 0 auto;
-  display:flex; background: var(--surface);
+  display:flex; background: var(--glass-bar);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
   padding: 8px 4px calc(10px + var(--safe-bottom));
 }

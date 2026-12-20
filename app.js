@@ -524,7 +524,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url; a.download = `tally-backup-${stamp}.json`;
+    a.href = url; a.download = `hangman-backup-${stamp}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
     showToast("Backup downloaded");
@@ -550,7 +550,7 @@
         settingsBackdrop.hidden = true;
         showToast("Backup restored");
       } catch {
-        showToast("That file doesn't look like a Tally backup");
+        showToast("That file doesn't look like a Hangman backup");
       }
       ev.target.value = "";
     };
@@ -756,10 +756,10 @@
     {
       day: "D10 · Jan 2", meals: "No meals",
       route: "Arrive Mumbai Central (~11:50 PM)",
-      plan: "Full day on train relaxing & settling trip expenses in Tally. Reach Mumbai Central ~11:50 PM.",
+      plan: "Full day on train relaxing & settling trip expenses in Hangman. Reach Mumbai Central ~11:50 PM.",
       img: "https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?auto=format&fit=crop&w=900&q=75",
       alts: [
-        { name: "Settle up in Tally Balances tab", tag: "Keep", meta: "Free · Offline-ready", desc: "Review simplified transfers before everyone heads home from Mumbai Central." },
+        { name: "Settle up in Hangman Balances tab", tag: "Keep", meta: "Free · Offline-ready", desc: "Review simplified transfers before everyone heads home from Mumbai Central." },
       ],
     },
   ];

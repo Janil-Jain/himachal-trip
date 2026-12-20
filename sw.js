@@ -1,4 +1,4 @@
-const CACHE_NAME = "tally-v3";
+const CACHE_NAME = "hangman-v1";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
