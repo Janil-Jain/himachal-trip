@@ -159,6 +159,24 @@
       <div id="itinerary-list" class="itin-list"></div>
     </section>
 
+    <!-- PHOTOS -->
+    <section class="view" id="view-photos" data-view="photos" hidden>
+      <div class="section-head">
+        <h1>Photos</h1>
+        <p class="sub">Saved locally on device &amp; shared with the group when online.</p>
+      </div>
+
+      <div class="photo-actions">
+        <label class="btn btn-solid photo-btn" for="input-photo-camera">📷 Camera</label>
+        <input type="file" id="input-photo-camera" accept="image/*" capture="environment" hidden>
+        <label class="btn btn-outline photo-btn" for="input-photo-upload">🖼️ Upload</label>
+        <input type="file" id="input-photo-upload" accept="image/*" multiple hidden>
+      </div>
+
+      <div class="album-bar" id="album-bar"></div>
+      <div class="photo-grid" id="photo-grid"></div>
+    </section>
+
   </main>
 
   <!-- FAB -->
@@ -187,6 +205,10 @@
     <button class="tab-btn is-active" data-target="itinerary">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
       <span>Itinerary</span>
+    </button>
+    <button class="tab-btn" data-target="photos">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
+      <span>Photos</span>
     </button>
   </nav>
 
@@ -287,6 +309,20 @@
         <span>Clear all data</span>
         <span class="settings-row-hint">Can't be undone</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="photo-lightbox" hidden>
+  <button type="button" class="icon-btn lightbox-close" id="btn-close-lightbox" aria-label="Close photo">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <img id="lightbox-img" alt="Trip photo">
+  <div class="lightbox-bar">
+    <span id="lightbox-meta"></span>
+    <div class="lightbox-actions">
+      <a id="lightbox-download" class="btn-mini" download="hangman-photo.jpg">Save</a>
+      <button type="button" class="btn-mini" id="btn-delete-photo">Delete</button>
     </div>
   </div>
 </div>

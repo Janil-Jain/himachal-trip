@@ -97,6 +97,32 @@
           applyLiveState(snap.data());
         }
       });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "albums"), (snap) => {
+        if (snap.empty && !snap.metadata.fromCache) {
+          photoState.albums.forEach((a) => sync.saveAlbum(a));
+          return;
+        }
+        if (!snap.empty) {
+          const remoteAlbums = snap.docs.map((d) => d.data()).filter((a) => a && a.name);
+          const merged = new Map(photoState.albums.map((a) => [a.name, a]));
+          remoteAlbums.forEach((a) => merged.set(a.name, a));
+          photoState.albums = [...merged.values()];
+          idbPutAll("albums", photoState.albums);
+          renderPhotos();
+        }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "photos"), (snap) => {
+        if (snap.empty && photoState.photos.length > 0 && !snap.metadata.fromCache) {
+          photoState.photos.forEach((p) => sync.savePhoto(p));
+          return;
+        }
+        const remote = snap.docs.map((d) => d.data()).filter((p) => p && p.id && p.dataUrl);
+        photoState.photos = remote.sort((a, b) => b.createdAt - a.createdAt);
+        idbSyncPhotos(photoState.photos);
+        renderPhotos();
+      });
     } catch {
       return defaultState();
     }
@@ -359,7 +385,7 @@
   function switchView(target) {
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.dataset.view !== target; });
     document.querySelectorAll(".tab-btn").forEach((b) => { b.classList.toggle("is-active", b.dataset.target === target); });
-    document.getElementById("btn-add-expense").hidden = (target === "checklist" || target === "itinerary");
+    document.getElementById("btn-add-expense").hidden = (target === "checklist" || target === "itinerary" || target === "photos");
   }
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -608,6 +634,32 @@
           applyLiveState(snap.data());
         }
       });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "albums"), (snap) => {
+        if (snap.empty && !snap.metadata.fromCache) {
+          photoState.albums.forEach((a) => sync.saveAlbum(a));
+          return;
+        }
+        if (!snap.empty) {
+          const remoteAlbums = snap.docs.map((d) => d.data()).filter((a) => a && a.name);
+          const merged = new Map(photoState.albums.map((a) => [a.name, a]));
+          remoteAlbums.forEach((a) => merged.set(a.name, a));
+          photoState.albums = [...merged.values()];
+          idbPutAll("albums", photoState.albums);
+          renderPhotos();
+        }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "photos"), (snap) => {
+        if (snap.empty && photoState.photos.length > 0 && !snap.metadata.fromCache) {
+          photoState.photos.forEach((p) => sync.savePhoto(p));
+          return;
+        }
+        const remote = snap.docs.map((d) => d.data()).filter((p) => p && p.id && p.dataUrl);
+        photoState.photos = remote.sort((a, b) => b.createdAt - a.createdAt);
+        idbSyncPhotos(photoState.photos);
+        renderPhotos();
+      });
     } catch {
       prompt("Copy and share this trip link:", shareUrl);
     }
@@ -659,6 +711,32 @@
         if (snap.exists()) {
           applyLiveState(snap.data());
         }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "albums"), (snap) => {
+        if (snap.empty && !snap.metadata.fromCache) {
+          photoState.albums.forEach((a) => sync.saveAlbum(a));
+          return;
+        }
+        if (!snap.empty) {
+          const remoteAlbums = snap.docs.map((d) => d.data()).filter((a) => a && a.name);
+          const merged = new Map(photoState.albums.map((a) => [a.name, a]));
+          remoteAlbums.forEach((a) => merged.set(a.name, a));
+          photoState.albums = [...merged.values()];
+          idbPutAll("albums", photoState.albums);
+          renderPhotos();
+        }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "photos"), (snap) => {
+        if (snap.empty && photoState.photos.length > 0 && !snap.metadata.fromCache) {
+          photoState.photos.forEach((p) => sync.savePhoto(p));
+          return;
+        }
+        const remote = snap.docs.map((d) => d.data()).filter((p) => p && p.id && p.dataUrl);
+        photoState.photos = remote.sort((a, b) => b.createdAt - a.createdAt);
+        idbSyncPhotos(photoState.photos);
+        renderPhotos();
       });
     } catch {
         showToast("That file doesn't look like a Hangman backup");
@@ -996,6 +1074,21 @@
       const { doc, setDoc } = this.fs;
       setDoc(doc(this.db, "trips", TRIP_ID, "meta", "live"), live, { merge: true }).catch(() => {});
     },
+    savePhoto(photo) {
+      if (!this.enabled) return;
+      const { doc, setDoc } = this.fs;
+      setDoc(doc(this.db, "trips", TRIP_ID, "photos", photo.id), photo).catch(() => {});
+    },
+    deletePhoto(id) {
+      if (!this.enabled) return;
+      const { doc, deleteDoc } = this.fs;
+      deleteDoc(doc(this.db, "trips", TRIP_ID, "photos", id)).catch(() => {});
+    },
+    saveAlbum(album) {
+      if (!this.enabled) return;
+      const { doc, setDoc } = this.fs;
+      setDoc(doc(this.db, "trips", TRIP_ID, "albums", this.docId(album.name)), album).catch(() => {});
+    },
   };
 
   function updateSyncPill(mode) {
@@ -1049,6 +1142,32 @@
         if (snap.exists()) {
           applyLiveState(snap.data());
         }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "albums"), (snap) => {
+        if (snap.empty && !snap.metadata.fromCache) {
+          photoState.albums.forEach((a) => sync.saveAlbum(a));
+          return;
+        }
+        if (!snap.empty) {
+          const remoteAlbums = snap.docs.map((d) => d.data()).filter((a) => a && a.name);
+          const merged = new Map(photoState.albums.map((a) => [a.name, a]));
+          remoteAlbums.forEach((a) => merged.set(a.name, a));
+          photoState.albums = [...merged.values()];
+          idbPutAll("albums", photoState.albums);
+          renderPhotos();
+        }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "photos"), (snap) => {
+        if (snap.empty && photoState.photos.length > 0 && !snap.metadata.fromCache) {
+          photoState.photos.forEach((p) => sync.savePhoto(p));
+          return;
+        }
+        const remote = snap.docs.map((d) => d.data()).filter((p) => p && p.id && p.dataUrl);
+        photoState.photos = remote.sort((a, b) => b.createdAt - a.createdAt);
+        idbSyncPhotos(photoState.photos);
+        renderPhotos();
       });
     } catch {
         db = fs.getFirestore(app);
@@ -1114,6 +1233,32 @@
         if (snap.exists()) {
           applyLiveState(snap.data());
         }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "albums"), (snap) => {
+        if (snap.empty && !snap.metadata.fromCache) {
+          photoState.albums.forEach((a) => sync.saveAlbum(a));
+          return;
+        }
+        if (!snap.empty) {
+          const remoteAlbums = snap.docs.map((d) => d.data()).filter((a) => a && a.name);
+          const merged = new Map(photoState.albums.map((a) => [a.name, a]));
+          remoteAlbums.forEach((a) => merged.set(a.name, a));
+          photoState.albums = [...merged.values()];
+          idbPutAll("albums", photoState.albums);
+          renderPhotos();
+        }
+      });
+
+      fs.onSnapshot(fs.collection(db, "trips", TRIP_ID, "photos"), (snap) => {
+        if (snap.empty && photoState.photos.length > 0 && !snap.metadata.fromCache) {
+          photoState.photos.forEach((p) => sync.savePhoto(p));
+          return;
+        }
+        const remote = snap.docs.map((d) => d.data()).filter((p) => p && p.id && p.dataUrl);
+        photoState.photos = remote.sort((a, b) => b.createdAt - a.createdAt);
+        idbSyncPhotos(photoState.photos);
+        renderPhotos();
       });
     } catch {
       updateSyncPill("offline");
@@ -1473,12 +1618,231 @@
     }
   }
 
+  /* ---------------- Photos & Albums (IndexedDB + Firestore) ---------------- */
+  const DEFAULT_ALBUMS = ["Jibhi", "Manali", "Bir", "Amritsar"].map((name, i) => ({ name, createdAt: i + 1 }));
+  const photoState = {
+    albums: [...DEFAULT_ALBUMS],
+    photos: [],
+    activeAlbum: "All",
+    openId: null,
+  };
+  let photoDbPromise = null;
+
+  function openPhotoDb() {
+    if (photoDbPromise) return photoDbPromise;
+    photoDbPromise = new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("no idb"));
+      const req = indexedDB.open("hangman-photos", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("albums")) db.createObjectStore("albums", { keyPath: "name" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return photoDbPromise;
+  }
+
+  async function idbGetAll(storeName) {
+    try {
+      const db = await openPhotoDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async function idbPut(storeName, item) {
+    try {
+      const db = await openPhotoDb();
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).put(item);
+    } catch {}
+  }
+
+  async function idbPutAll(storeName, items) {
+    try {
+      const db = await openPhotoDb();
+      const tx = db.transaction(storeName, "readwrite");
+      const store = tx.objectStore(storeName);
+      items.forEach((it) => store.put(it));
+    } catch {}
+  }
+
+  async function idbDelete(storeName, key) {
+    try {
+      const db = await openPhotoDb();
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).delete(key);
+    } catch {}
+  }
+
+  async function idbSyncPhotos(items) {
+    try {
+      const db = await openPhotoDb();
+      const tx = db.transaction("photos", "readwrite");
+      const store = tx.objectStore("photos");
+      store.clear();
+      items.forEach((it) => store.put(it));
+    } catch {}
+  }
+
+  function compressPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const maxSide = 900;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.68));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+
+  function renderPhotos() {
+    const bar = document.getElementById("album-bar");
+    const grid = document.getElementById("photo-grid");
+    if (!bar || !grid) return;
+
+    const albumNames = ["All", ...photoState.albums.map((a) => a.name)];
+    bar.innerHTML = albumNames.map((nm) => `
+      <button type="button" class="album-pill ${photoState.activeAlbum === nm ? "is-active" : ""}" data-album="${escapeHtml(nm)}">${escapeHtml(nm)}</button>
+    `).join("") + `<button type="button" class="album-pill album-pill--add" id="btn-add-album">+ Album</button>`;
+
+    const filtered = photoState.activeAlbum === "All"
+      ? photoState.photos
+      : photoState.photos.filter((p) => p.album === photoState.activeAlbum);
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>No photos yet</strong>Use Camera or Upload above to add trip memories.</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((p) => `
+      <button type="button" class="photo-tile" data-photo-id="${escapeHtml(p.id)}">
+        <img src="${p.dataUrl}" alt="${escapeHtml(p.album || "Trip photo")}" loading="lazy">
+        <span class="photo-tile-tag">${escapeHtml(p.album || "General")}</span>
+      </button>`).join("");
+  }
+
+  async function handlePhotoFiles(fileList) {
+    const files = [...(fileList || [])].filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) return;
+    const album = photoState.activeAlbum === "All" ? "General" : photoState.activeAlbum;
+    showToast(`Saving ${files.length} photo${files.length > 1 ? "s" : ""}…`);
+    for (const f of files) {
+      try {
+        const dataUrl = await compressPhoto(f);
+        const photo = {
+          id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          album,
+          dataUrl,
+          createdAt: Date.now(),
+        };
+        photoState.photos.unshift(photo);
+        await idbPut("photos", photo);
+        sync.savePhoto(photo);
+      } catch {}
+    }
+    renderPhotos();
+    showToast("Photo saved");
+  }
+
+  async function initPhotos() {
+    const [savedAlbums, savedPhotos] = await Promise.all([idbGetAll("albums"), idbGetAll("photos")]);
+    if (savedAlbums.length > 0) {
+      photoState.albums = savedAlbums;
+    } else {
+      await idbPutAll("albums", photoState.albums);
+    }
+    photoState.photos = savedPhotos.sort((a, b) => b.createdAt - a.createdAt);
+    renderPhotos();
+
+    document.getElementById("input-photo-camera")?.addEventListener("change", (ev) => {
+      handlePhotoFiles(ev.target.files);
+      ev.target.value = "";
+    });
+    document.getElementById("input-photo-upload")?.addEventListener("change", (ev) => {
+      handlePhotoFiles(ev.target.files);
+      ev.target.value = "";
+    });
+
+    document.getElementById("album-bar")?.addEventListener("click", async (ev) => {
+      if (ev.target.id === "btn-add-album") {
+        const name = (prompt("New album name (e.g. Bonfire, Train):") || "").trim();
+        if (!name) return;
+        if (photoState.albums.some((a) => a.name.toLowerCase() === name.toLowerCase())) {
+          showToast("Album already exists");
+          return;
+        }
+        const album = { name, createdAt: Date.now() };
+        photoState.albums.push(album);
+        photoState.activeAlbum = name;
+        await idbPut("albums", album);
+        sync.saveAlbum(album);
+        renderPhotos();
+        return;
+      }
+      const pill = ev.target.closest("[data-album]");
+      if (!pill) return;
+      photoState.activeAlbum = pill.dataset.album;
+      renderPhotos();
+    });
+
+    const lightbox = document.getElementById("photo-lightbox");
+    document.getElementById("photo-grid")?.addEventListener("click", (ev) => {
+      const tile = ev.target.closest("[data-photo-id]");
+      if (!tile || !lightbox) return;
+      const p = photoState.photos.find((x) => x.id === tile.dataset.photoId);
+      if (!p) return;
+      photoState.openId = p.id;
+      document.getElementById("lightbox-img").src = p.dataUrl;
+      document.getElementById("lightbox-meta").textContent = `${p.album || "General"} · ${formatDateTime(p.createdAt)}`;
+      document.getElementById("lightbox-download").href = p.dataUrl;
+      lightbox.hidden = false;
+    });
+
+    document.getElementById("btn-close-lightbox")?.addEventListener("click", () => {
+      if (lightbox) lightbox.hidden = true;
+    });
+    lightbox?.addEventListener("click", (ev) => {
+      if (ev.target === lightbox) lightbox.hidden = true;
+    });
+    document.getElementById("btn-delete-photo")?.addEventListener("click", async () => {
+      if (!photoState.openId || !confirm("Delete this photo?")) return;
+      const id = photoState.openId;
+      photoState.photos = photoState.photos.filter((p) => p.id !== id);
+      await idbDelete("photos", id);
+      sync.deletePhoto(id);
+      if (lightbox) lightbox.hidden = true;
+      renderPhotos();
+      showToast("Photo deleted");
+    });
+  }
+
   /* ---------------- Init ---------------- */
   switchView("itinerary");
   renderAll();
   renderItinerary();
   initRouteTracker();
   initTiltCards();
+  initPhotos();
   initCloudSync();
 
   if ("serviceWorker" in navigator) {
