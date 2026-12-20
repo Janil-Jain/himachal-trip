@@ -91,6 +91,12 @@
         saveState();
         renderVault();
       });
+
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "live"), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) {
+          applyLiveState(snap.data());
+        }
+      });
     } catch {
       return defaultState();
     }
@@ -596,6 +602,12 @@
         saveState();
         renderVault();
       });
+
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "live"), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) {
+          applyLiveState(snap.data());
+        }
+      });
     } catch {
       prompt("Copy and share this trip link:", shareUrl);
     }
@@ -641,6 +653,12 @@
         state.notes = Object.assign({}, state.notes, snap.data());
         saveState();
         renderVault();
+      });
+
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "live"), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) {
+          applyLiveState(snap.data());
+        }
       });
     } catch {
         showToast("That file doesn't look like a Hangman backup");
@@ -973,6 +991,11 @@
       const { doc, setDoc } = this.fs;
       setDoc(doc(this.db, "trips", TRIP_ID, "meta", "vault"), { [key]: val, updatedAt: Date.now() }, { merge: true }).catch(() => {});
     },
+    saveLive(live) {
+      if (!this.enabled) return;
+      const { doc, setDoc } = this.fs;
+      setDoc(doc(this.db, "trips", TRIP_ID, "meta", "live"), live, { merge: true }).catch(() => {});
+    },
   };
 
   function updateSyncPill(mode) {
@@ -1020,6 +1043,12 @@
         state.notes = Object.assign({}, state.notes, snap.data());
         saveState();
         renderVault();
+      });
+
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "live"), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) {
+          applyLiveState(snap.data());
+        }
       });
     } catch {
         db = fs.getFirestore(app);
@@ -1079,6 +1108,12 @@
         state.notes = Object.assign({}, state.notes, snap.data());
         saveState();
         renderVault();
+      });
+
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "live"), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) {
+          applyLiveState(snap.data());
+        }
       });
     } catch {
       updateSyncPill("offline");
@@ -1209,16 +1244,146 @@
     });
   }
 
-  /* ---------------- Interactive SVG Route Tracker ---------------- */
+  /* ---------------- Interactive SVG Route Tracker & Live GPS ---------------- */
   const ROUTE_STOPS = [
-    { code: "BOM", label: "Mumbai · Dec 24 (D1)", t: 0, dayIdx: 0 },
-    { code: "UMB", label: "Ambala · Dec 25 (D2)", t: 0.17, dayIdx: 1 },
-    { code: "JBH", label: "Jibhi · Dec 25–26 (D3)", t: 0.34, dayIdx: 2 },
-    { code: "MNL", label: "Manali · Dec 27–28 (D4–5)", t: 0.52, dayIdx: 3 },
-    { code: "BIR", label: "Bir · Dec 29–30 (D6–7)", t: 0.69, dayIdx: 5 },
-    { code: "ASR", label: "Amritsar · Dec 31–Jan 1 (D8–9)", t: 0.85, dayIdx: 7 },
-    { code: "BOM", label: "Mumbai · Jan 2 (D10)", t: 1, dayIdx: 9 },
+    { code: "BOM", name: "Mumbai", label: "Mumbai · Dec 24 (D1)", t: 0, dayIdx: 0, lat: 19.076, lon: 72.8777 },
+    { code: "UMB", name: "Ambala", label: "Ambala · Dec 25 (D2)", t: 0.17, dayIdx: 1, lat: 30.3782, lon: 76.7767 },
+    { code: "JBH", name: "Jibhi", label: "Jibhi · Dec 25–26 (D3)", t: 0.34, dayIdx: 2, lat: 31.6346, lon: 77.3452 },
+    { code: "MNL", name: "Manali", label: "Manali · Dec 27–28 (D4–5)", t: 0.52, dayIdx: 3, lat: 32.2432, lon: 77.1892 },
+    { code: "BIR", name: "Bir", label: "Bir · Dec 29–30 (D6–7)", t: 0.69, dayIdx: 5, lat: 32.0445, lon: 76.7235 },
+    { code: "ASR", name: "Amritsar", label: "Amritsar · Dec 31–Jan 1 (D8–9)", t: 0.85, dayIdx: 7, lat: 31.634, lon: 74.8723 },
+    { code: "BOM", name: "Mumbai", label: "Mumbai · Jan 2 (D10)", t: 1, dayIdx: 9, lat: 19.076, lon: 72.8777 },
   ];
+
+  let routeSelectStop = null;
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const toRad = (d) => (d * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function findNearestStop(lat, lon) {
+    const isReturn = new Date() >= new Date("2027-01-01T00:00:00");
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    ROUTE_STOPS.forEach((s, idx) => {
+      if (idx === 0 && isReturn) return;
+      if (idx === 6 && !isReturn) return;
+      const d = haversineKm(lat, lon, s.lat, s.lon);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+    const stop = ROUTE_STOPS[bestIdx];
+    const km = Math.round(bestDist);
+    return {
+      stopIdx: bestIdx,
+      place: km <= 25 ? `Near ${stop.name} (${km} km)` : `${km} km from ${stop.name}`,
+    };
+  }
+
+  function applyLiveState(live) {
+    if (!live || typeof live !== "object") return;
+    try { localStorage.setItem("hangman.live", JSON.stringify(live)); } catch {}
+    const bar = document.getElementById("route-live-bar");
+    const altBtn = document.getElementById("btn-altitude");
+
+    const altText = live.altitude != null ? `${Math.round(live.altitude).toLocaleString("en-IN")}m` : "";
+    const tempText = live.temp != null ? `${Math.round(live.temp)}°C` : "";
+    const timeText = live.updatedAt ? formatDateTime(live.updatedAt) : "";
+    const parts = [live.place, altText, tempText, timeText].filter(Boolean);
+
+    if (bar && parts.length > 0) {
+      bar.innerHTML = `<span class="live-dot" aria-hidden="true"></span><span>${escapeHtml(parts.join(" · "))}</span>`;
+    }
+    if (altBtn && (altText || tempText)) {
+      altBtn.textContent = `🏔️ ${[altText, tempText].filter(Boolean).join(" · ")}`;
+    }
+    if (typeof live.altitude === "number") {
+      altIdx = live.altitude >= 2500 ? 1 : live.altitude >= 1000 ? 0 : 2;
+      syncFlakes();
+      if (altBtn && (altText || tempText)) {
+        altBtn.textContent = `🏔️ ${[altText, tempText].filter(Boolean).join(" · ")}`;
+      }
+      startFxLoop();
+    }
+    if (typeof live.stopIdx === "number" && routeSelectStop) {
+      routeSelectStop(live.stopIdx, false);
+    }
+  }
+
+  async function publishGpsFix(pos) {
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    const nearest = findNearestStop(lat, lon);
+    let altitude = pos.coords.altitude != null ? Math.round(pos.coords.altitude) : null;
+    let temp = null;
+
+    try {
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m&elevation=nan`);
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.elevation === "number") altitude = Math.round(data.elevation);
+        if (data.current && typeof data.current.temperature_2m === "number") temp = Math.round(data.current.temperature_2m * 10) / 10;
+      }
+    } catch {}
+
+    const live = {
+      lat: Math.round(lat * 10000) / 10000,
+      lon: Math.round(lon * 10000) / 10000,
+      altitude,
+      temp,
+      place: nearest.place,
+      stopIdx: nearest.stopIdx,
+      updatedAt: Date.now(),
+    };
+    applyLiveState(live);
+    sync.saveLive(live);
+  }
+
+  let gpsWatchId = null;
+  let lastGpsPush = 0;
+
+  function initLiveGpsButton() {
+    const btn = document.getElementById("btn-live-gps");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      if (!("geolocation" in navigator)) {
+        showToast("GPS not supported on this device");
+        return;
+      }
+      if (gpsWatchId != null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        btn.classList.remove("is-live");
+        btn.textContent = "📍 Go Live";
+        showToast("Live GPS paused");
+        return;
+      }
+      btn.classList.add("is-live");
+      btn.textContent = "📍 Live ON";
+      showToast("Sharing live altitude, temp & route");
+      lastGpsPush = 0;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const now = Date.now();
+          if (now - lastGpsPush < 45000) return;
+          lastGpsPush = now;
+          publishGpsFix(pos);
+        },
+        () => {
+          showToast("Allow location access to share live altitude");
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+          btn.classList.remove("is-live");
+          btn.textContent = "📍 Go Live";
+        },
+        { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 }
+      );
+    });
+  }
 
   function initRouteTracker() {
     const path = document.getElementById("route-path-active");
@@ -1259,11 +1424,18 @@
       }
     }
 
+    routeSelectStop = selectStop;
     stopsG.addEventListener("click", (ev) => {
       const g = ev.target.closest("[data-stop-idx]");
       if (g) selectStop(Number(g.dataset.stopIdx), true);
     });
     selectStop(0, false);
+
+    try {
+      const cachedLive = JSON.parse(localStorage.getItem("hangman.live") || "null");
+      if (cachedLive) applyLiveState(cachedLive);
+    } catch {}
+    initLiveGpsButton();
   }
 
   /* ---------------- 3D Tilt & Gyroscope Cards ---------------- */

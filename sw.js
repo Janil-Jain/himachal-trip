@@ -1,4 +1,4 @@
-const CACHE_NAME = "hangman-v3";
+const CACHE_NAME = "hangman-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -27,8 +27,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Never intercept Firestore live sync / Google API streams
-  if (url.hostname.endsWith("googleapis.com")) return;
+  // Never intercept Firestore live sync / Google API streams or live weather API
+  if (url.hostname.endsWith("googleapis.com") || url.hostname === "api.open-meteo.com") return;
 
   // Cache-first for same-origin app shell and static Firebase SDK scripts
   if (

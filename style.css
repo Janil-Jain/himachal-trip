@@ -521,9 +521,19 @@ body[data-alt="high"]{
 .route-head{
   display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 4px;
 }
-.route-title{ font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
-.route-active-label{ font-size: 0.82rem; font-weight: 600; color: var(--accent-ink); }
+.route-controls{ display:flex; align-items:center; gap:8px; min-width:0; }
+.route-title{ font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); white-space:nowrap; }
+.route-active-label{ font-size: 0.78rem; font-weight: 600; color: var(--accent-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media (prefers-color-scheme: dark){ .route-active-label{ color: var(--accent); } }
+.btn-mini.is-live{ border-color: var(--credit); color: var(--credit); background: var(--credit-soft); }
+.route-live-bar{
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line);
+  font-size: 0.78rem; color: var(--ink-soft); display:flex; align-items:center; gap:6px;
+}
+.live-dot{
+  width: 7px; height: 7px; border-radius: 50%; background: var(--credit); flex-shrink:0;
+  box-shadow: 0 0 6px var(--credit);
+}
 .route-svg{ width: 100%; height: auto; display: block; color: var(--ink); overflow: visible; }
 .route-stop{ cursor: pointer; }
 .route-stop circle{ transition: r 0.2s ease, fill 0.2s ease; }

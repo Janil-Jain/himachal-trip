@@ -117,7 +117,10 @@
       <div class="route-card" id="route-card">
         <div class="route-head">
           <span class="route-title">Mountain Route</span>
-          <span class="route-active-label" id="route-active-label">Tap a stop to glide</span>
+          <div class="route-controls">
+            <span class="route-active-label" id="route-active-label">Tap a stop</span>
+            <button type="button" class="btn-mini" id="btn-live-gps">📍 Go Live</button>
+          </div>
         </div>
         <svg class="route-svg" id="route-svg" viewBox="0 0 340 72" aria-label="Trip route map">
           <path id="route-path-bg" d="M 20 56 Q 60 54 74 44 T 126 24 T 178 16 T 226 30 T 274 48 T 320 56" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="2.5" stroke-dasharray="4 4"/>
@@ -125,6 +128,7 @@
           <g id="route-stops"></g>
           <circle id="route-marker" cx="20" cy="56" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5"/>
         </svg>
+        <div class="route-live-bar" id="route-live-bar">No live ping yet · tap 📍 Go Live</div>
       </div>
 
       <details class="vault-card" id="trip-vault">
