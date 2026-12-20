@@ -1,9 +1,6 @@
 (() => {
   "use strict";
 
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyDpDbITYocBy12nyNgNpIVbgyqmvh_0k8M",
     authDomain: "himachal-trip.firebaseapp.com",
