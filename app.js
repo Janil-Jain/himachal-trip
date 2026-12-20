@@ -330,7 +330,12 @@
     saveState();
     sync.saveExpense(ex);
     renderAll();
-    showToast(`Marked ${from} → ${to} paid`);
+    if (simplifyDebts(computeBalances()).length === 0) {
+      launchConfetti();
+      showToast("All settled up! 🎉");
+    } else {
+      showToast(`Marked ${from} → ${to} paid`);
+    }
   });
 
   document.getElementById("settled-list").addEventListener("click", (ev) => {
@@ -861,8 +866,8 @@
   function renderItinerary() {
     const list = document.getElementById("itinerary-list");
     if (!list) return;
-    list.innerHTML = ITINERARY.map((d) => `
-      <article class="itin-card">
+    list.innerHTML = ITINERARY.map((d, idx) => `
+      <article class="itin-card" data-day-idx="${idx}">
         <div class="itin-media">
           <img src="${d.img}" alt="${escapeHtml(d.route)}" loading="lazy" onerror="this.style.display='none'">
           <div class="itin-media-scrim">
@@ -1080,10 +1085,228 @@
     }
   }
 
+  /* ---------------- FX: Snowfall, Confetti & Altitude ---------------- */
+  const fxCanvas = document.getElementById("fx-canvas");
+  const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ALT_MODES = [
+    { label: "Jibhi · 1,600m", short: "❄️ 1.6km", count: 32, speed: 0.75, alt: "mid" },
+    { label: "Jalori Pass · 3,120m", short: "❄️ 3.1km", count: 68, speed: 1.35, alt: "high" },
+    { label: "Mumbai · 14m", short: "❄️ 14m", count: 10, speed: 0.45, alt: "low" },
+    { label: "Snow Off", short: "❄️ Off", count: 0, speed: 0, alt: "off" },
+  ];
+  let altIdx = Number(localStorage.getItem("hangman.alt") || 0) % ALT_MODES.length;
+  let flakes = [];
+  let confetti = [];
+  let fxRaf = null;
+
+  function resizeFx() {
+    if (!fxCanvas) return;
+    fxCanvas.width = window.innerWidth;
+    fxCanvas.height = window.innerHeight;
+  }
+
+  function syncFlakes() {
+    const mode = ALT_MODES[altIdx];
+    const target = reducedMotion ? 0 : mode.count;
+    while (flakes.length < target) {
+      flakes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.2 + Math.random() * 2.4,
+        d: Math.random() * Math.PI * 2,
+        o: 0.25 + Math.random() * 0.45,
+      });
+    }
+    if (flakes.length > target) flakes.length = target;
+    document.body.dataset.alt = mode.alt;
+    const btn = document.getElementById("btn-altitude");
+    if (btn) btn.textContent = mode.short;
+  }
+
+  function launchConfetti() {
+    if (reducedMotion || !fxCtx) return;
+    const colors = ["#2DD4BF", "#F59E0B", "#FB7185", "#60A5FA", "#A78BFA"];
+    const w = window.innerWidth, h = window.innerHeight;
+    for (let i = 0; i < 85; i++) {
+      confetti.push({
+        x: w * 0.5 + (Math.random() - 0.5) * 140,
+        y: h * 0.45,
+        vx: (Math.random() - 0.5) * 12,
+        vy: -5 - Math.random() * 9,
+        size: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        color: colors[i % colors.length],
+        life: 1,
+      });
+    }
+    startFxLoop();
+  }
+
+  function tickFx() {
+    if (!fxCtx) return;
+    const w = fxCanvas.width, h = fxCanvas.height;
+    fxCtx.clearRect(0, 0, w, h);
+    const mode = ALT_MODES[altIdx];
+
+    if (!reducedMotion && flakes.length > 0) {
+      for (const f of flakes) {
+        f.y += mode.speed * (0.6 + f.r * 0.25);
+        f.x += Math.sin(f.d += 0.015) * 0.45;
+        if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+        if (f.x > w + 6) f.x = -6;
+        if (f.x < -6) f.x = w + 6;
+        fxCtx.fillStyle = `rgba(255,255,255,${f.o})`;
+        fxCtx.beginPath();
+        fxCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+    }
+
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx;
+      c.y += c.vy;
+      c.vy += 0.28;
+      c.vx *= 0.985;
+      c.rot += c.vr;
+      c.life -= 0.011;
+      if (c.life <= 0 || c.y > h + 20) { confetti.splice(i, 1); continue; }
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, c.life);
+      fxCtx.translate(c.x, c.y);
+      fxCtx.rotate(c.rot);
+      fxCtx.fillStyle = c.color;
+      fxCtx.fillRect(-c.size / 2, -c.size / 4, c.size, c.size * 0.55);
+      fxCtx.restore();
+    }
+
+    if (flakes.length > 0 || confetti.length > 0) {
+      fxRaf = requestAnimationFrame(tickFx);
+    } else {
+      fxRaf = null;
+    }
+  }
+
+  function startFxLoop() {
+    if (!fxRaf && (flakes.length > 0 || confetti.length > 0)) {
+      fxRaf = requestAnimationFrame(tickFx);
+    }
+  }
+
+  if (fxCanvas) {
+    resizeFx();
+    window.addEventListener("resize", resizeFx);
+    syncFlakes();
+    startFxLoop();
+    document.getElementById("btn-altitude")?.addEventListener("click", () => {
+      altIdx = (altIdx + 1) % ALT_MODES.length;
+      localStorage.setItem("hangman.alt", String(altIdx));
+      syncFlakes();
+      startFxLoop();
+      showToast(`Altitude: ${ALT_MODES[altIdx].label}`);
+    });
+  }
+
+  /* ---------------- Interactive SVG Route Tracker ---------------- */
+  const ROUTE_STOPS = [
+    { code: "BOM", label: "Mumbai · Dec 24 (D1)", t: 0, dayIdx: 0 },
+    { code: "UMB", label: "Ambala · Dec 25 (D2)", t: 0.17, dayIdx: 1 },
+    { code: "JBH", label: "Jibhi · Dec 25–26 (D3)", t: 0.34, dayIdx: 2 },
+    { code: "MNL", label: "Manali · Dec 27–28 (D4–5)", t: 0.52, dayIdx: 3 },
+    { code: "BIR", label: "Bir · Dec 29–30 (D6–7)", t: 0.69, dayIdx: 5 },
+    { code: "ASR", label: "Amritsar · Dec 31–Jan 1 (D8–9)", t: 0.85, dayIdx: 7 },
+    { code: "BOM", label: "Mumbai · Jan 2 (D10)", t: 1, dayIdx: 9 },
+  ];
+
+  function initRouteTracker() {
+    const path = document.getElementById("route-path-active");
+    const stopsG = document.getElementById("route-stops");
+    const marker = document.getElementById("route-marker");
+    const labelEl = document.getElementById("route-active-label");
+    if (!path || !stopsG || !marker) return;
+
+    const totalLen = path.getTotalLength();
+    path.style.strokeDasharray = String(totalLen);
+    path.style.strokeDashoffset = String(totalLen);
+    path.style.transition = "stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1)";
+
+    const pts = ROUTE_STOPS.map((s) => ({ ...s, pt: path.getPointAtLength(s.t * totalLen) }));
+    stopsG.innerHTML = pts.map((s, i) => `
+      <g class="route-stop" data-stop-idx="${i}" role="button" tabindex="0" aria-label="${escapeHtml(s.label)}">
+        <circle cx="${s.pt.x.toFixed(1)}" cy="${s.pt.y.toFixed(1)}" r="10" fill="transparent"/>
+        <circle cx="${s.pt.x.toFixed(1)}" cy="${s.pt.y.toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--ink-soft)" stroke-width="1.8"/>
+        <text x="${s.pt.x.toFixed(1)}" y="${(s.pt.y + 15).toFixed(1)}">${s.code}</text>
+      </g>`).join("");
+
+    function selectStop(i, scrollToDay = false) {
+      const s = pts[i];
+      if (!s) return;
+      marker.setAttribute("cx", s.pt.x.toFixed(1));
+      marker.setAttribute("cy", s.pt.y.toFixed(1));
+      path.style.strokeDashoffset = String(totalLen * (1 - s.t));
+      if (labelEl) labelEl.textContent = s.label;
+      stopsG.querySelectorAll(".route-stop").forEach((g, idx) => g.classList.toggle("is-current", idx === i));
+      if (scrollToDay) {
+        const card = document.querySelector(`.itin-card[data-day-idx="${s.dayIdx}"]`);
+        if (card) {
+          document.querySelectorAll(".itin-card.is-highlighted").forEach((c) => c.classList.remove("is-highlighted"));
+          card.classList.add("is-highlighted");
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => card.classList.remove("is-highlighted"), 2000);
+        }
+      }
+    }
+
+    stopsG.addEventListener("click", (ev) => {
+      const g = ev.target.closest("[data-stop-idx]");
+      if (g) selectStop(Number(g.dataset.stopIdx), true);
+    });
+    selectStop(0, false);
+  }
+
+  /* ---------------- 3D Tilt & Gyroscope Cards ---------------- */
+  function initTiltCards() {
+    if (reducedMotion) return;
+    const viewPort = document.querySelector(".view-port");
+    if (!viewPort) return;
+
+    viewPort.addEventListener("pointermove", (ev) => {
+      const card = ev.target.closest(".itin-card, .vault-card");
+      if (!card || ev.pointerType === "touch") return;
+      const r = card.getBoundingClientRect();
+      const dx = (ev.clientX - r.left) / r.width - 0.5;
+      const dy = (ev.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(800px) rotateX(${(-dy * 5).toFixed(2)}deg) rotateY(${(dx * 5).toFixed(2)}deg)`;
+    });
+
+    viewPort.addEventListener("pointerout", (ev) => {
+      const card = ev.target.closest(".itin-card, .vault-card");
+      if (card && !card.contains(ev.relatedTarget)) card.style.transform = "";
+    });
+
+    if ("DeviceOrientationEvent" in window) {
+      let lastTilt = 0;
+      window.addEventListener("deviceorientation", (ev) => {
+        const now = performance.now();
+        if (now - lastTilt < 60 || ev.beta == null || ev.gamma == null) return;
+        lastTilt = now;
+        const rx = Math.max(-3, Math.min(3, (ev.beta - 45) * 0.08));
+        const ry = Math.max(-3, Math.min(3, ev.gamma * 0.08));
+        document.querySelectorAll("#view-itinerary:not([hidden]) .itin-card").forEach((card) => {
+          card.style.transform = `perspective(800px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        });
+      }, { passive: true });
+    }
+  }
+
   /* ---------------- Init ---------------- */
   switchView("itinerary");
   renderAll();
   renderItinerary();
+  initRouteTracker();
+  initTiltCards();
   initCloudSync();
 
   if ("serviceWorker" in navigator) {

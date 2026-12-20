@@ -494,6 +494,52 @@ select{ appearance: none; -webkit-appearance:none;
   color: var(--ink-soft);
 }
 
+/* ---------- FX Canvas & Altitude ---------- */
+#fx-canvas{
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 25;
+}
+body[data-alt="high"]{
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.24), transparent 48%),
+    radial-gradient(circle at 88% 14%, rgba(168, 85, 247, 0.22), transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(45, 212, 191, 0.14), transparent 52%);
+}
+.topbar-actions{ display:flex; align-items:center; gap: 6px; }
+.alt-pill{
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 100px; padding: 6px 10px; font-size: 0.76rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.alt-pill:hover{ border-color: var(--accent); }
+
+/* ---------- Interactive Route Tracker ---------- */
+.route-card{
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-m); padding: 12px 14px 8px; margin-bottom: 14px;
+}
+.route-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 4px;
+}
+.route-title{ font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.route-active-label{ font-size: 0.82rem; font-weight: 600; color: var(--accent-ink); }
+@media (prefers-color-scheme: dark){ .route-active-label{ color: var(--accent); } }
+.route-svg{ width: 100%; height: auto; display: block; color: var(--ink); overflow: visible; }
+.route-stop{ cursor: pointer; }
+.route-stop circle{ transition: r 0.2s ease, fill 0.2s ease; }
+.route-stop text{ font-size: 9px; font-weight: 600; fill: var(--ink-soft); text-anchor: middle; user-select: none; }
+.route-stop.is-current text{ fill: var(--ink); font-weight: 700; }
+#route-marker{ transition: cx 0.45s cubic-bezier(0.22, 1, 0.36, 1), cy 0.45s cubic-bezier(0.22, 1, 0.36, 1); filter: drop-shadow(0 0 6px var(--accent)); }
+
+/* ---------- 3D Tilt & Day Pulse ---------- */
+.itin-card, .vault-card{
+  transform-style: preserve-3d;
+  transition: transform 0.22s ease-out, box-shadow 0.22s ease-out;
+  will-change: transform;
+}
+.itin-card.is-highlighted{
+  box-shadow: 0 0 0 2px var(--accent), 0 10px 26px rgba(0,0,0,0.16);
+}
 /* ---------- Trip Vault ---------- */
 .vault-card{
   background: var(--surface); border: 1px solid var(--line);
