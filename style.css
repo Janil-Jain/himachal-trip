@@ -475,3 +475,40 @@ select{ appearance: none; -webkit-appearance:none;
 .alt-meta{ font-size: 0.8rem; color: var(--accent-ink); font-weight: 500; margin-bottom: 2px; }
 @media (prefers-color-scheme: dark){ .alt-meta{ color: var(--accent); } }
 .alt-desc{ color: var(--ink-soft); margin: 0; }
+
+/* ---------- Settle-up & Settled state ---------- */
+.btn-mini{
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 100px; padding: 6px 12px; font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.btn-mini:hover{ border-color: var(--credit); color: var(--credit); }
+.ledger-row.is-settled, .receipt-row.is-settled{
+  opacity: 0.58;
+}
+.ledger-row.is-settled .ledger-names,
+.ledger-row.is-settled .ledger-amount,
+.receipt-row.is-settled .receipt-title,
+.receipt-row.is-settled .receipt-amount{
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+/* ---------- Trip Vault ---------- */
+.vault-card{
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-m); padding: 12px 16px; margin-bottom: 16px;
+}
+.vault-summary{
+  cursor: pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-weight: 600; font-size: 0.94rem; list-style: none;
+}
+.vault-summary::-webkit-details-marker{ display: none; }
+.vault-meta{ font-size: 0.75rem; color: var(--ink-soft); font-weight: 500; }
+.vault-body{ margin-top: 14px; display:flex; flex-direction:column; gap: 2px; }
+.vault-body textarea{
+  width: 100%; padding: 10px 12px; border-radius: var(--radius-s);
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font-size: 0.94rem; font-family: inherit; resize: vertical;
+}
+.vault-body input[type="text"]{ background: var(--paper); padding: 10px 12px; font-size: 0.94rem; }

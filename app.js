@@ -80,6 +80,17 @@
         checklist,
         notes,
       };
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), { includeMetadataChanges: true }, (snap) => {
+        if (!snap.exists()) {
+          if (state.notes && Object.keys(state.notes).length > 0 && !snap.metadata.fromCache) {
+            fs.setDoc(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), state.notes, { merge: true }).catch(() => {});
+          }
+          return;
+        }
+        state.notes = Object.assign({}, state.notes, snap.data());
+        saveState();
+        renderVault();
+      });
     } catch {
       return defaultState();
     }
@@ -213,7 +224,7 @@
       const tags = (e.participants || []).map((p) =>
         `<span class="tag">${escapeHtml(p)} · ${formatMoney((e.shares || {})[p] || 0)}</span>`).join("");
       return `
-      <button class="receipt-row" data-edit-id="${e.id}" type="button">
+      <button class="receipt-row ${e.isSettlement ? "is-settled" : ""}" data-edit-id="${e.id}" type="button">
         <span class="receipt-serial">#${e.id}</span>
         <span class="receipt-body">
           <span class="receipt-top">
@@ -249,6 +260,24 @@
             <b>${escapeHtml(t.to)}</b>
           </span>
           <span class="ledger-amount">${formatMoney(t.amount)}</span>
+          <button type="button" class="btn-mini" data-settle-from="${escapeHtml(t.from)}" data-settle-to="${escapeHtml(t.to)}" data-settle-amt="${t.amount}">Mark paid</button>
+        </div>`).join("");
+    }
+
+    const settled = state.expenses.filter((e) => e.isSettlement).sort((a, b) => b.id - a.id);
+    const settledWrap = document.getElementById("settled-wrap");
+    const settledList = document.getElementById("settled-list");
+    if (settledWrap && settledList) {
+      settledWrap.hidden = settled.length === 0;
+      settledList.innerHTML = settled.map((e) => `
+        <div class="ledger-row is-settled">
+          <span class="ledger-names">
+            <b>${escapeHtml(e.paidBy)}</b>
+            <span class="ledger-arrow">paid</span>
+            <b>${escapeHtml((e.participants || [])[0] || "")}</b>
+          </span>
+          <span class="ledger-amount">${formatMoney(e.amount)}</span>
+          <button type="button" class="btn-mini" data-undo-settle="${e.id}">Undo</button>
         </div>`).join("");
     }
 
@@ -276,7 +305,44 @@
     renderExpenses();
     renderBalances();
     renderChecklist();
+    renderVault();
   }
+
+  document.getElementById("balances-list").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-settle-from]");
+    if (!btn) return;
+    const from = btn.dataset.settleFrom;
+    const to = btn.dataset.settleTo;
+    const amt = round2(parseFloat(btn.dataset.settleAmt));
+    if (!from || !to || !amt) return;
+    const ex = {
+      id: state.nextId++,
+      title: `Settled: ${from} → ${to}`,
+      amount: amt,
+      createdAt: new Date().toISOString(),
+      paidBy: from,
+      participants: [to],
+      splitType: "custom",
+      shares: { [to]: amt },
+      isSettlement: true,
+    };
+    state.expenses.push(ex);
+    saveState();
+    sync.saveExpense(ex);
+    renderAll();
+    showToast(`Marked ${from} → ${to} paid`);
+  });
+
+  document.getElementById("settled-list").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-undo-settle]");
+    if (!btn) return;
+    const id = Number(btn.dataset.undoSettle);
+    state.expenses = state.expenses.filter((e) => e.id !== id);
+    saveState();
+    sync.deleteExpense(id);
+    renderAll();
+    showToast("Settlement undone");
+  });
 
   /* ---------------- Navigation ---------------- */
   function switchView(target) {
@@ -514,6 +580,17 @@
     try {
       await navigator.clipboard.writeText(shareUrl);
       showToast("Invite link copied");
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), { includeMetadataChanges: true }, (snap) => {
+        if (!snap.exists()) {
+          if (state.notes && Object.keys(state.notes).length > 0 && !snap.metadata.fromCache) {
+            fs.setDoc(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), state.notes, { merge: true }).catch(() => {});
+          }
+          return;
+        }
+        state.notes = Object.assign({}, state.notes, snap.data());
+        saveState();
+        renderVault();
+      });
     } catch {
       prompt("Copy and share this trip link:", shareUrl);
     }
@@ -549,7 +626,18 @@
         renderAll();
         settingsBackdrop.hidden = true;
         showToast("Backup restored");
-      } catch {
+        fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), { includeMetadataChanges: true }, (snap) => {
+        if (!snap.exists()) {
+          if (state.notes && Object.keys(state.notes).length > 0 && !snap.metadata.fromCache) {
+            fs.setDoc(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), state.notes, { merge: true }).catch(() => {});
+          }
+          return;
+        }
+        state.notes = Object.assign({}, state.notes, snap.data());
+        saveState();
+        renderVault();
+      });
+    } catch {
         showToast("That file doesn't look like a Hangman backup");
       }
       ev.target.value = "";
@@ -803,6 +891,37 @@
       </article>`).join("");
   }
 
+  /* ---------------- Trip Vault ---------------- */
+  function renderVault() {
+    const vault = document.getElementById("trip-vault");
+    if (!vault) return;
+    const notes = state.notes || {};
+    vault.querySelectorAll("[data-vault]").forEach((el) => {
+      if (document.activeElement === el) return;
+      el.value = notes[el.dataset.vault] || "";
+    });
+    const status = document.getElementById("vault-status");
+    if (status && notes.updatedAt) {
+      status.textContent = `Updated ${formatDateTime(notes.updatedAt)}`;
+    }
+  }
+
+  let vaultTimer;
+  document.getElementById("trip-vault").addEventListener("input", (ev) => {
+    const el = ev.target.closest("[data-vault]");
+    if (!el) return;
+    const key = el.dataset.vault;
+    const val = el.value;
+    if (!state.notes || typeof state.notes !== "object") state.notes = {};
+    state.notes[key] = val;
+    state.notes.updatedAt = Date.now();
+    saveState();
+    const status = document.getElementById("vault-status");
+    if (status) status.textContent = navigator.onLine ? "Syncing…" : "Saved offline";
+    clearTimeout(vaultTimer);
+    vaultTimer = setTimeout(() => sync.saveVaultField(key, val), 350);
+  });
+
   /* ---------------- Cloud Sync (Firestore Offline-First) ---------------- */
   const sync = {
     enabled: false,
@@ -844,6 +963,11 @@
       const { doc, deleteDoc } = this.fs;
       deleteDoc(doc(this.db, "trips", TRIP_ID, "checklist", itemId)).catch(() => {});
     },
+    saveVaultField(key, val) {
+      if (!this.enabled) return;
+      const { doc, setDoc } = this.fs;
+      setDoc(doc(this.db, "trips", TRIP_ID, "meta", "vault"), { [key]: val, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    },
   };
 
   function updateSyncPill(mode) {
@@ -881,7 +1005,18 @@
         db = fs.initializeFirestore(app, {
           localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
         });
-      } catch {
+        fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), { includeMetadataChanges: true }, (snap) => {
+        if (!snap.exists()) {
+          if (state.notes && Object.keys(state.notes).length > 0 && !snap.metadata.fromCache) {
+            fs.setDoc(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), state.notes, { merge: true }).catch(() => {});
+          }
+          return;
+        }
+        state.notes = Object.assign({}, state.notes, snap.data());
+        saveState();
+        renderVault();
+      });
+    } catch {
         db = fs.getFirestore(app);
       }
 
@@ -928,6 +1063,17 @@
           saveState();
           renderChecklist();
         }
+      });
+      fs.onSnapshot(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), { includeMetadataChanges: true }, (snap) => {
+        if (!snap.exists()) {
+          if (state.notes && Object.keys(state.notes).length > 0 && !snap.metadata.fromCache) {
+            fs.setDoc(fs.doc(db, "trips", TRIP_ID, "meta", "vault"), state.notes, { merge: true }).catch(() => {});
+          }
+          return;
+        }
+        state.notes = Object.assign({}, state.notes, snap.data());
+        saveState();
+        renderVault();
       });
     } catch {
       updateSyncPill("offline");

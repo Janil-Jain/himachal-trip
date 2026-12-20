@@ -40,6 +40,13 @@
       </div>
       <div id="balances-list" class="ledger"></div>
 
+      <div id="settled-wrap" hidden>
+        <div class="section-head section-head--tight">
+          <h2>Settled</h2>
+        </div>
+        <div id="settled-list" class="ledger"></div>
+      </div>
+
       <div class="section-head section-head--tight">
         <h2>Net position</h2>
       </div>
@@ -101,6 +108,32 @@
         <h1>Itinerary</h1>
         <p class="sub">Dec 24, 2026 – Jan 2, 2027 · Himachal New Year (Just 2 Wander)</p>
       </div>
+
+      <details class="vault-card" id="trip-vault">
+        <summary class="vault-summary">
+          <span>🔐 Trip Vault · PNRs, Stays &amp; Contacts</span>
+          <span class="vault-meta" id="vault-status">Shared offline</span>
+        </summary>
+        <div class="vault-body">
+          <label class="field">
+            <span>Paschim Express (12925) · Dec 24</span>
+            <input type="text" data-vault="train12925" placeholder="Coach, berths, PNR…" maxlength="160">
+          </label>
+          <label class="field">
+            <span>Golden Temple Mail (12904) · Jan 1</span>
+            <input type="text" data-vault="train12904" placeholder="Coach, berths, PNR…" maxlength="160">
+          </label>
+          <label class="field">
+            <span>Stays &amp; Wi-Fi</span>
+            <textarea rows="2" data-vault="stays" placeholder="Jibhi / Manali / Bir / Amritsar stays…" maxlength="400"></textarea>
+          </label>
+          <label class="field">
+            <span>Driver &amp; Emergency Contacts</span>
+            <textarea rows="2" data-vault="contacts" placeholder="Driver name &amp; number, coordinator…" maxlength="400"></textarea>
+          </label>
+        </div>
+      </details>
+
       <div id="itinerary-list" class="itin-list"></div>
     </section>
 
