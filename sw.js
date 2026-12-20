@@ -1,4 +1,4 @@
-const CACHE_NAME = "hangman-v5";
+const CACHE_NAME = "hangman-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -30,11 +30,8 @@ self.addEventListener("fetch", (event) => {
   // Never intercept Firestore live sync / Google API streams or live weather API
   if (url.hostname.endsWith("googleapis.com") || url.hostname === "api.open-meteo.com") return;
 
-  // Cache-first for same-origin app shell and static Firebase SDK scripts
-  if (
-    url.origin === self.location.origin ||
-    (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))
-  ) {
+  // Cache-first for immutable versioned Firebase SDK scripts
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
@@ -50,7 +47,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cache fallback for external photos
+  // Network-first with cache fallback for same-origin app shell (always fresh on GitHub Pages) and external photos
   event.respondWith(
     fetch(event.request)
       .then((res) => {
